@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RailOne AI Railway Assistant</title>
+<style>
+  :root{
+    --bg:#0a1120; --card:#121c2f; --card2:#17233a; --line:#22314d;
+    --ink:#e7eefb; --muted:#8ea2c0; --accent:#4c8dff; --accent2:#7aa7ff;
+    --ok:#2ecc71; --warn:#f0a13c; --bad:#ef5b5b;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+       padding:calc(14px + env(safe-area-inset-top)) 13px calc(40px + env(safe-area-inset-bottom));}
+  .wrap{max-width:760px;margin:0 auto}
+  header{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+  h1{font-size:19px;margin:0;letter-spacing:-.2px}
+  h1 span{color:var(--accent)}
+  .sub{color:var(--muted);font-size:12px;margin-top:3px}
+  .badge{font-size:11px;padding:4px 9px;border-radius:999px;border:1px solid var(--line);
+         background:var(--card);color:var(--muted);white-space:nowrap}
+  .banner{margin:13px 0;padding:11px 13px;border-radius:12px;border:1px solid #6b4a1f;
+          background:#241a0d;color:#ffd9a8;font-size:12.6px}
+  .banner b{color:#ffc069}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px;margin:11px 0}
+  textarea,input,select{width:100%;background:var(--card2);border:1px solid var(--line);
+        color:var(--ink);border-radius:10px;padding:11px 12px;font:inherit;outline:none}
+  textarea{resize:vertical;min-height:62px}
+  textarea:focus,input:focus,select:focus{border-color:var(--accent)}
+  button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);
+         background:var(--card2);color:var(--ink);padding:10px 14px}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#04101f;font-weight:700}
+  button:disabled{opacity:.5}
+  button.ghost{background:transparent}
+  button.small{padding:6px 10px;font-size:12.5px;border-radius:8px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+  .chip{font-size:12px;padding:7px 10px;border-radius:999px;border:1px solid var(--line);
+        background:#0f1929;color:var(--muted)}
+  .muted{color:var(--muted)}
+  .tiny{font-size:12px}
+  .tl{margin:14px 0 0}
+  .ev{display:flex;gap:11px;padding:9px 0;border-bottom:1px dashed #1c2942}
+  .ev:last-child{border-bottom:none}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--accent);margin-top:6px;flex:0 0 auto}
+  .dot.user{background:var(--warn)}
+  .ev .t{font-weight:600;font-size:13.4px}
+  .ev .d{color:var(--muted);font-size:12.5px;margin-top:1px}
+  .gate{border-color:#2b3f63}
+  .train{border:1px solid var(--line);border-radius:12px;padding:11px;margin:9px 0;background:#0f1929}
+  .train.rec{border-color:var(--accent)}
+  .trow{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+  .tno{font-weight:700}
+  .times{color:var(--muted);font-size:12.4px}
+  .cls{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+  .clsbtn{font-size:12px;padding:7px 9px;border-radius:8px;border:1px solid var(--line);
+          background:#131f33;display:flex;gap:7px;align-items:center}
+  .clsbtn.want{border-color:var(--accent2);box-shadow:0 0 0 1px var(--accent2) inset}
+  .clsbtn.want b{color:var(--accent2)}
+  .ok{color:var(--ok)} .warn{color:var(--warn)} .bad{color:var(--bad)}
+  .pill{font-size:10.5px;padding:2px 7px;border-radius:999px;border:1px solid var(--line)}
+  .k{color:var(--muted);font-size:12px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  td{padding:5px 0;border-bottom:1px solid #1c2942;vertical-align:top}
+  td.r{text-align:right;font-variant-numeric:tabular-nums}
+  .total td{border-bottom:none;font-weight:700;font-size:15px;padding-top:9px}
+  .note{font-size:12px;color:var(--muted);margin-top:8px}
+  .warnbox{border:1px solid #6b4a1f;background:#241a0d;color:#ffd9a8;border-radius:12px;
+           padding:12px;font-size:12.8px;margin:10px 0}
+  .warnbox b{color:#ffc069}
+  ol.steps{margin:8px 0 0 18px;padding:0;font-size:12.8px;color:#e8d3b4}
+  ol.steps li{margin:5px 0}
+  .pax{display:flex;align-items:center;gap:9px;padding:8px 0;border-bottom:1px dashed #1c2942}
+  .pax:last-child{border-bottom:none}
+  .pax input{width:18px;height:18px;accent-color:var(--accent)}
+  .ticket{border:1px solid #24543a;background:#0d1f17;border-radius:12px;padding:13px}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-word}
+  details{margin:16px 0;font-size:12.6px;color:var(--muted)}
+  summary{cursor:pointer;color:var(--accent2)}
+  details table{font-size:12px;margin-top:8px}
+  details td{border-bottom:1px solid #1c2942;padding:6px 4px}
+  footer{margin-top:22px;text-align:center;color:#5f7290;font-size:11px}
+  a{color:var(--accent2)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>RailOne <span>AI Railway Assistant</span></h1>
+      <div class="sub" id="sub">Natural-language search, availability, draft and handoff</div>
+    </div>
+    <div class="badge" id="stamp">v0.1.0</div>
+  </header>
+
+  <div id="sampleBanner" class="banner" style="display:none">
+    <b>SAMPLE DATA.</b> Trains, fares, availability and PNR checks here are generated on your
+    phone for testing. No real ticket is booked and no money moves. Configure a real provider
+    to go live.
+  </div>
+
+  <div class="card">
+    <textarea id="ask" placeholder="Ek line me likhiye: kal subah Bangalore se Chennai, sleeper, do log, window seat"></textarea>
+    <div class="row" style="margin-top:10px">
+      <button class="primary" id="go">Plan my journey</button>
+      <span class="tiny muted">Hindi, Hinglish ya English</span>
+    </div>
+    <div class="chips" id="examples"></div>
+  </div>
+
+  <div id="out"></div>
+
+  <details id="policyBox">
+    <summary>What the agent automates, and what it refuses</summary>
+    <table id="policyTable"></table>
+    <div class="note">IRCTC terms of use prohibit automation and scripting software. Filling the
+    official booking form and paying stay with you, by design.</div>
+  </details>
+
+  <footer id="foot"></footer>
+</div>
+
+<script src="agent.js"></script>
+<script>
+(function(){
+  var S = null, BOOT = null;
+  var $ = function(s, r){ return (r||document).querySelector(s); };
+  function esc(s){
+    return String(s==null?'':s).replace(/[&<>"']/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+  var money = RailOne.money;
+
+  function availClass(st){ return st==='AVAILABLE'?'ok':st==='RAC'?'warn':'bad'; }
+  function availText(c){
+    if(c.status==='REGRET') return 'REGRET';
+    if(c.status==='AVAILABLE') return 'AVL ' + c.seats;
+    if(c.status==='RAC') return 'RAC ' + c.seats;
+    return 'WL ' + c.seats;
+  }
+  function fmt(m){ return RailOne.fmtTime(m); }
+
+  function timeline(events){
+    return '<div class="tl">' + events.map(function(e){
+      return '<div class="ev"><div class="dot ' + (e.actor==='user'?'user':'') + '"></div><div>' +
+        '<div class="t">' + esc(e.title) + '</div>' +
+        '<div class="d">' + esc(e.detail) + '</div></div></div>';
+    }).join('') + '</div>';
+  }
+
+  function trainCards(){
+    var rec = (S.comparison && S.comparison.recommended) || null;
+    var cmp = S.comparison || {};
+    var want = (S.intent && S.intent.cls) || null;
+    return S.trains.map(function(t){
+      var isRec = t.number === rec;
+      var keys = Object.keys(t.classes).sort(function(a,b){ return a===want?-1 : b===want?1 : 0; });
+      var classes = keys.map(function(c){
+        var cc = t.classes[c];
+        return '<button class="clsbtn' + (c===want?' want':'') + '" data-train="' + esc(t.number) +
+          '" data-cls="' + esc(c) + '"' + (cc.status==='REGRET'?' disabled style="opacity:.45"':'') + '>' +
+          '<b>' + esc(c) + '</b><span class="' + availClass(cc.status) + '">' + esc(availText(cc)) + '</span>' +
+          '<span class="muted">' + money(cc.fare) + '</span></button>';
+      }).join('');
+      return '<div class="train ' + (isRec?'rec':'') + '">' +
+        '<div class="trow"><div><span class="tno">' + esc(t.number) + '</span> ' + esc(t.name) +
+          (isRec ? ' <span class="pill" style="border-color:var(--accent);color:var(--accent2)">recommended</span>' : '') +
+          (t.number===cmp.cheapest ? ' <span class="pill">cheapest</span>' : '') +
+          (t.number===cmp.fastest ? ' <span class="pill">fastest</span>' : '') +
+        '</div><div class="times">' + Math.floor(t.duration_min/60) + 'h ' + (t.duration_min%60) + 'm</div></div>' +
+        '<div class="times">' + fmt(t.dep_min) + ' → ' + fmt(t.arr_min) +
+          (t.day_offset ? ' (+'+t.day_offset+'d)' : '') + ' · ' + esc(t.distance_km) + ' km · ' + esc(t.runs) + '</div>' +
+        '<div class="cls">' + classes + '</div></div>';
+    }).join('');
+  }
+
+  function gate(){
+    if(!S) return '';
+    var st = S.state;
+
+    if(st==='NEED_INFO'){
+      return '<div class="card gate"><div style="font-weight:700;margin-bottom:8px">' +
+        esc(S.questions[0] ? S.questions[0].text : 'More details needed') + '</div>' +
+        S.questions.map(function(q){
+          return '<div class="row" style="margin:8px 0"><input id="ans_' + q.slot + '" placeholder="' +
+            esc(q.text) + '"><button class="small" data-answer="' + q.slot + '">Set</button></div>';
+        }).join('') +
+        '<div class="note">Sirf jo missing hai wahi poocha ja raha hai.</div></div>';
+    }
+
+    if(st==='SELECT'){
+      var r = S.comparison || {};
+      var want = (S.intent && S.intent.cls) || null;
+      var recT = (S.trains||[]).filter(function(t){ return t.number === r.recommended; })[0];
+      var quick = '';
+      if(recT){
+        var keys = Object.keys(recT.classes);
+        var cls = (want && recT.classes[want] && recT.classes[want].status!=='REGRET') ? want
+          : (keys.filter(function(k){ return recT.classes[k].status!=='REGRET'; })[0] || keys[0]);
+        quick = '<div class="row" style="margin:10px 0 2px"><button class="primary" id="useRec" data-train="' +
+          esc(recT.number) + '" data-cls="' + esc(cls) + '">Use recommended: ' + esc(recT.number) + ' · ' + esc(cls) + '</button></div>';
+      }
+      return '<div class="card gate"><div style="font-weight:700;margin-bottom:4px">Choose train and class</div>' +
+        '<div class="note">' + esc(r.reason||'') + (want ? ' Compared in ' + esc(want) + ', the class you asked for.' : '') + '</div>' +
+        quick + trainCards() + '</div>';
+    }
+
+    if(st==='PASSENGERS'){
+      var pax = S.passenger_vault || [];
+      return '<div class="card gate"><div style="font-weight:700;margin-bottom:6px">Confirm passengers</div>' +
+        pax.map(function(p){
+          return '<label class="pax"><input type="checkbox" class="paxbox" value="' + p.id + '" checked>' +
+            '<span>' + esc(p.name) + ' <span class="muted tiny">' + esc(p.age) + 'y · ' + esc(p.gender) +
+            ' · ' + esc(p.berth) + '</span></span></label>';
+        }).join('') +
+        '<div class="row" style="margin-top:10px"><button class="primary" id="paxGo">Use these</button>' +
+        '<button class="ghost small" id="paxAdd">+ Add passenger</button></div>' +
+        '<div id="paxForm" style="display:none;margin-top:10px">' +
+          '<div class="row"><input id="np_name" placeholder="Name" style="flex:2 1 140px">' +
+          '<input id="np_age" placeholder="Age" inputmode="numeric" style="flex:1 1 70px"></div>' +
+          '<div class="row" style="margin-top:6px"><select id="np_gender" style="flex:1 1 90px"><option value="M">M</option><option value="F">F</option><option value="O">O</option></select>' +
+          '<select id="np_berth" style="flex:1 1 130px"><option>NO_PREF</option><option>LOWER</option><option>MIDDLE</option><option>UPPER</option><option>SIDE_LOWER</option><option>WINDOW</option></select>' +
+          '<button class="small" id="np_save">Save</button></div>' +
+        '</div>' +
+        '<div class="note">Profiles come from your device vault. Nothing is retyped.</div></div>';
+    }
+
+    if(st==='AUTHORIZE'){
+      var a = S.amount, d = S.draft;
+      return '<div class="card gate"><div style="font-weight:700;margin-bottom:8px">Review and authorize</div>' +
+        '<table><tr><td class="k">Train</td><td class="r">' + esc(d.train_number) + ' ' + esc(d.train_name) + '</td></tr>' +
+        '<tr><td class="k">Journey</td><td class="r">' + esc(d.from) + ' → ' + esc(d.to) + '</td></tr>' +
+        '<tr><td class="k">Date / time</td><td class="r">' + esc(d.travel_date) + ' · ' + esc(d.departure) + '</td></tr>' +
+        '<tr><td class="k">Class / quota</td><td class="r">' + esc(d.class_label) + ' · ' + esc(d.quota) + '</td></tr>' +
+        '<tr><td class="k">Passengers</td><td class="r">' + d.passengers.map(function(p){ return esc(p.name); }).join(', ') + '</td></tr>' +
+        '<tr><td class="k">Fare × ' + esc(a.passengers) + '</td><td class="r">' + money(a.base) + '</td></tr>' +
+        (a.tatkal_charge ? '<tr><td class="k">Tatkal charge</td><td class="r">' + money(a.tatkal_charge) + '</td></tr>' : '') +
+        '<tr class="total"><td>Payable</td><td class="r">' + money(a.total) + '</td></tr></table>' +
+        '<div class="row" style="margin-top:12px"><select id="method" style="max-width:170px">' +
+        '<option>UPI</option><option>Netbanking</option><option>Card</option></select>' +
+        '<button class="primary" id="authGo">Authorize ' + money(a.total) + '</button></div>' +
+        '<div class="note">' + esc(a.note) + '</div></div>';
+    }
+
+    if(st==='HANDOFF'){
+      var h = S.handoff;
+      return '<div class="card gate"><div class="warnbox"><b>Yahan agent ruk jaata hai.</b> ' + esc(h.reason) + '</div>' +
+        '<ol class="steps">' + h.steps.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>' +
+        '<div class="row" style="margin-top:12px">' +
+        '<a href="' + esc(h.deep_link) + '"><button class="primary">Open IRCTC</button></a>' +
+        '<a href="' + esc(h.deep_link_railone) + '"><button>Open RailOne</button></a>' +
+        '<button id="copyBtn" class="ghost">Copy summary</button></div>' +
+        '<div class="note mono" id="summary" style="margin-top:10px">' + esc(h.copy_summary) + '</div>' +
+        '<div class="row" style="margin-top:12px"><button class="primary" id="bookedGo">I have booked</button></div>' +
+        '<div class="note">' + esc(h.resume) + '</div></div>';
+    }
+
+    if(st==='CONFIRM'){
+      return '<div class="card gate"><div style="font-weight:700;margin-bottom:8px">Enter the PNR from your ticket</div>' +
+        '<div class="row"><input id="pnrIn" inputmode="numeric" maxlength="10" placeholder="10-digit PNR" style="max-width:200px">' +
+        '<button class="primary" id="pnrGo">Verify</button></div>' +
+        '<div class="note">The agent will not claim success until a source confirms it.</div></div>';
+    }
+
+    if(st==='COMPLETED'){
+      var b = S.booking || {}, t = b.ticket || {}, v = b.verification || {};
+      var good = t.status === 'VERIFIED';
+      return '<div class="card gate"><div class="ticket">' +
+        '<div style="font-weight:700;margin-bottom:6px">' + (good?'Booking verified':'Booking recorded — not verified') + '</div>' +
+        '<table><tr><td class="k">PNR</td><td class="r mono">' + esc(t.pnr) + '</td></tr>' +
+        '<tr><td class="k">Status</td><td class="r ' + (good?'ok':'warn') + '">' + esc(t.status) + '</td></tr>' +
+        '<tr><td class="k">Train</td><td class="r">' + esc(t.train) + '</td></tr>' +
+        '<tr><td class="k">Journey</td><td class="r">' + esc(t.journey) + '</td></tr>' +
+        '<tr><td class="k">Class</td><td class="r">' + esc(t.class) + '</td></tr>' +
+        '<tr><td class="k">Fare paid</td><td class="r">' + money(t.fare_paid) + '</td></tr></table>' +
+        (v.reason ? '<div class="note">' + esc(v.reason) + '</div>' : '') +
+        '<div class="note">' + esc(t.document_note||'') + '</div></div></div>';
+    }
+
+    if(st==='FAILED'){
+      return '<div class="card gate"><div style="font-weight:700;color:var(--bad);margin-bottom:6px">Stopped</div>' +
+        (S.errors||[]).map(function(e){ return '<div class="tiny">' + esc(e) + '</div>'; }).join('') +
+        '<div class="row" style="margin-top:10px"><button class="ghost" id="resetBtn">Start again</button></div></div>';
+    }
+    return '';
+  }
+
+  function render(){
+    var out = $('#out');
+    if(!S){ out.innerHTML = ''; return; }
+    out.innerHTML = timeline(S.events) + gate();
+    wire();
+    window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+  }
+
+  function wire(){
+    document.querySelectorAll('[data-answer]').forEach(function(b){
+      b.onclick = function(){
+        var slot = b.dataset.answer;
+        var v = $('#ans_' + slot).value;
+        apply(RailOne.answer(current, slot, v));
+      };
+    });
+    document.querySelectorAll('.clsbtn').forEach(function(b){
+      b.onclick = function(){ apply(RailOne.select(current, b.dataset.train, b.dataset.cls)); };
+    });
+    var ur = $('#useRec');
+    if(ur) ur.onclick = function(){ ur.disabled = true; apply(RailOne.select(current, ur.dataset.train, ur.dataset.cls)); };
+    var pg = $('#paxGo');
+    if(pg) pg.onclick = function(){
+      var ids = [].map.call(document.querySelectorAll('.paxbox:checked'), function(x){ return Number(x.value); });
+      apply(RailOne.choosePassengers(current, ids));
+    };
+    var pa = $('#paxAdd');
+    if(pa) pa.onclick = function(){ var f = $('#paxForm'); f.style.display = f.style.display==='none' ? 'block':'none'; };
+    var ns = $('#np_save');
+    if(ns) ns.onclick = function(){
+      var p = { name: $('#np_name').value, age: parseInt($('#np_age').value,10),
+                gender: $('#np_gender').value, berth: $('#np_berth').value };
+      var errs = RailOne.validatePassenger(p);
+      if(errs.length){ alert(errs.join(' ')); return; }
+      RailOne.addPassenger(p);
+      S.passenger_vault = RailOne.passengers();
+      render();
+    };
+    var ag = $('#authGo');
+    if(ag) ag.onclick = function(){ ag.disabled = true; apply(RailOne.authorize(current, $('#method').value)); };
+    var cb = $('#copyBtn');
+    if(cb) cb.onclick = function(){
+      var txt = S.handoff.copy_summary;
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(txt).then(function(){ cb.textContent = 'Copied'; },
+          function(){ cb.textContent = 'Select the text below'; });
+      } else {
+        var ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta);
+        ta.select(); try{ document.execCommand('copy'); cb.textContent='Copied'; }catch(e){}
+        document.body.removeChild(ta);
+      }
+    };
+    var bg = $('#bookedGo');
+    if(bg) bg.onclick = function(){ apply(RailOne.booked(current)); };
+    var pn = $('#pnrGo');
+    if(pn) pn.onclick = function(){ apply(RailOne.submitPnr(current, $('#pnrIn').value)); };
+    var rb = $('#resetBtn');
+    if(rb) rb.onclick = function(){ S = null; render(); };
+  }
+
+  var current = null;
+
+  function start(){
+    var text = $('#ask').value.trim();
+    if(!text) return;
+    var res = RailOne.start(text);
+    if(res.error){ alert(res.error); return; }
+    current = res.state;
+    S = RailOne.view(current);
+    S.passenger_vault = RailOne.passengers();
+    render();
+  }
+
+  function apply(res){
+    if(res && res.error){ alert(res.error); return; }
+    current = res.state;
+    S = RailOne.view(current);
+    S.passenger_vault = RailOne.passengers();
+    render();
+  }
+
+  function boot(){
+    BOOT = RailOne.bootstrap();
+    $('#stamp').textContent = 'v' + BOOT.version;
+    if(BOOT.provider.sample) $('#sampleBanner').style.display = 'block';
+    $('#examples').innerHTML = BOOT.examples.map(function(x){
+      return '<span class="chip" data-ex="' + esc(x) + '">' + esc(x) + '</span>';
+    }).join('');
+    document.querySelectorAll('[data-ex]').forEach(function(c){
+      c.onclick = function(){ $('#ask').value = c.dataset.ex; start(); };
+    });
+    $('#policyTable').innerHTML = BOOT.policy.map(function(p){
+      return '<tr><td>' + (p.automated ? '<span class="ok">agent</span>' : '<span class="warn">you</span>') +
+        '</td><td>' + esc(p.step) + '</td></tr>';
+    }).join('');
+    $('#foot').textContent = 'Provider: ' + BOOT.provider.name + ' · build ' + BOOT.build +
+      ' · not affiliated with Indian Railways, CRIS or IRCTC';
+    $('#go').onclick = start;
+  }
+  boot();
+})();
+</script>
+</body>
+</html>
