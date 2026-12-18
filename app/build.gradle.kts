@@ -4,11 +4,11 @@ plugins {
 }
 
 android {
-    namespace = "in.railone.assistant"
+    namespace = "app.railone.assistant"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "in.railone.assistant"
+        applicationId = "app.railone.assistant"
         minSdk = 24
         targetSdk = 34
         versionCode = 1

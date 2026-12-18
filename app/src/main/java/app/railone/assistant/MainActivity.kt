@@ -1,4 +1,4 @@
-package in.railone.assistant
+package app.railone.assistant
 
 import android.annotation.SuppressLint
 import android.app.Activity
