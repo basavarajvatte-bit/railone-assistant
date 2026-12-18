@@ -110,6 +110,21 @@
     <div class="chips" id="examples"></div>
   </div>
 
+  <div class="card" id="tatkalCard">
+    <div class="row" style="justify-content:space-between">
+      <b>Tatkal Fast Kit</b><span class="badge" id="tkMode">waiting</span>
+    </div>
+    <div id="tkCountdown" class="mono" style="font-size:19px;margin:9px 0">--:--:--</div>
+    <div class="note">AC Tatkal 10:00 IST · Sleeper / 2S 11:00 IST. Timer aapke phone ki clock se, IST me.</div>
+    <div id="tkPlan"></div>
+    <div class="row" style="margin-top:11px">
+      <button class="primary" id="tkCopy">Copy full detail</button>
+      <a href="https://www.irctc.co.in/nget/train-search"><button class="ghost">Open IRCTC</button></a>
+      <a href="https://railone.indianrailways.gov.in/"><button class="ghost">Open RailOne</button></a>
+    </div>
+    <div class="note">Form bharne aur pay karne ke taps aapke hain — agent ki taraf se koi auto-tap nahi hota.</div>
+  </div>
+
   <div id="out"></div>
 
   <details id="policyBox">
@@ -293,6 +308,7 @@
     if(!S){ out.innerHTML = ''; return; }
     out.innerHTML = timeline(S.events) + gate();
     wire();
+    renderTatkalPlan();
     window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
   }
 
@@ -369,6 +385,59 @@
     render();
   }
 
+  // ---- Tatkal fast kit -------------------------------------------------
+  function istNowSec() {
+    var d = new Date(Date.now() + 330 * 60000);
+    return d.getUTCHours() * 3600 + d.getUTCMinutes() * 60 + d.getUTCSeconds();
+  }
+  function hms(sec) {
+    if (sec < 0) sec = 0;
+    var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+  }
+  function tickTatkal() {
+    var now = istNowSec();
+    var acT = 10 * 3600, slT = 11 * 3600;
+    var ac = acT - now; if (ac <= 0) ac += 86400;
+    var sl = slT - now; if (sl <= 0) sl += 86400;
+    var el = $('#tkCountdown');
+    if (el) el.innerHTML = 'AC <span class="ok">' + hms(ac) + '</span> &nbsp;·&nbsp; SL <span class="ok">' + hms(sl) + '</span>';
+    var mode = $('#tkMode');
+    if (mode) {
+      if (now >= acT - 30 && now < acT + 600) mode.textContent = 'AC window open';
+      else if (now >= slT - 30 && now < slT + 600) mode.textContent = 'SL window open';
+      else mode.textContent = 'waiting';
+    }
+  }
+  function renderTatkalPlan() {
+    var box = $('#tkPlan');
+    if (!box) return;
+    var d = (S && S.draft && S.draft.train_number) ? S.draft : null;
+    if (!d) {
+      box.innerHTML = '<div class="note">Pehle upar journey plan karo — phir yahan train, class, passengers aur amount ready mil jayega.</div>';
+      return;
+    }
+    var a = S.amount || {};
+    var pax = d.passengers.map(function (p) {
+      return p.name + ' ' + p.age + '/' + p.gender + ' ' + p.berth;
+    }).join(', ');
+    box.innerHTML = '<table>' +
+      '<tr><td class="k">Train</td><td class="r">' + esc(d.train_number) + ' ' + esc(d.train_name) + '</td></tr>' +
+      '<tr><td class="k">Route</td><td class="r">' + esc(d.from_code) + ' → ' + esc(d.to_code) + '</td></tr>' +
+      '<tr><td class="k">Date</td><td class="r">' + esc(d.travel_date) + '</td></tr>' +
+      '<tr><td class="k">Class / quota</td><td class="r">' + esc(d.class_label) + ' · ' + esc(d.quota) + '</td></tr>' +
+      '<tr><td class="k">Passengers</td><td class="r">' + esc(pax) + '</td></tr>' +
+      '<tr class="total"><td>Amount</td><td class="r">' + money(a.total) + '</td></tr></table>';
+  }
+  function tatkalText() {
+    var d = S && S.draft;
+    if (!d || !d.train_number) return '';
+    return d.train_number + ' ' + d.train_name + ' | ' + d.from_code + '->' + d.to_code + ' | ' +
+      d.travel_date + ' | ' + d.departure + ' | ' + d.class + ' | ' + d.quota + ' | ' +
+      d.passengers.map(function (p) { return p.name + ' ' + p.age + '/' + p.gender + '/' + p.berth; }).join(', ') +
+      ' | ' + money((S.amount || {}).total);
+  }
+
   function boot(){
     BOOT = RailOne.bootstrap();
     $('#stamp').textContent = 'v' + BOOT.version;
@@ -386,6 +455,22 @@
     $('#foot').textContent = 'Provider: ' + BOOT.provider.name + ' · build ' + BOOT.build +
       ' · not affiliated with Indian Railways, CRIS or IRCTC';
     $('#go').onclick = start;
+    $('#tkCopy').onclick = function () {
+      var txt = tatkalText();
+      var btn = $('#tkCopy');
+      if (!txt) { alert('Pehle journey plan karo, phir copy karne ko detail milegi.'); return; }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(function () { btn.textContent = 'Copied'; },
+          function () { btn.textContent = 'Copy failed — select text'; });
+      } else {
+        var ta = document.createElement('textarea');
+        ta.value = txt; document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); btn.textContent = 'Copied'; } catch (e) { btn.textContent = 'Copy failed'; }
+        document.body.removeChild(ta);
+      }
+    };
+    setInterval(tickTatkal, 1000);
+    tickTatkal();
   }
   boot();
 })();
